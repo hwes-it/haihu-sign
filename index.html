@@ -51,6 +51,7 @@ button.big{padding:11px 18px;font-size:15px;font-weight:700}
 .chips button{background:#e8f4f8;border-color:#bcdcea;padding:5px 11px;font-size:13px;border-radius:999px}
 .count{font-size:12.5px;color:var(--mut);margin-top:7px}
 .count.ok{color:#15803d}
+.page table.prop td.cathead{background:#e8f4f8;text-align:left;font-weight:700;padding-left:10pt}
 .sticky{position:sticky;top:18px}
 .preview-wrap{overflow:auto;padding:6px}
 .page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:12.7mm;box-shadow:0 3px 18px rgba(15,60,80,.18);font-family:"標楷體","DFKai-SB","BiauKai",serif;font-size:14pt;line-height:26pt;color:#000;transform-origin:top left}
@@ -124,7 +125,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:6px 20px 26px;l
   <div class="card">
     <label class="switch"><input type="checkbox" id="propToggle"> 附財產報廢表格</label>
     <div id="propBox">
-      <div class="hint">每一組是一個財產名稱：同一組的編號和購置日期一行一筆、第 1 行對第 1 行依序對齊。不同名稱（例如電腦主機和投影機）就按「＋ 新增一組財產」分開，表格會一組一列、編號和日期不會對錯。從 Excel 貼整欄即可；把「編號＋名稱＋日期＋年限」四欄一起貼到編號欄，會自動依名稱分組。</div>
+      <div class="hint">每一組是一個財產名稱：同一組的編號和購置日期一行一筆、第 1 行對第 1 行依序對齊。不同名稱（例如電腦主機和投影機）就按「＋ 新增一組財產」分開，表格會一組一列、編號和日期不會對錯。從 Excel 貼整欄即可；把「編號＋名稱＋日期＋年限＋類別」五欄一起貼到編號欄，會自動依名稱和類別分組。</div>
       <label>常用財產名稱（點一下填入目前這組；打新名稱按 ★ 存起來，以後直接點選）</label>
       <div class="chips" id="nameChips"></div>
       <div id="propGroups"></div>
@@ -192,15 +193,22 @@ function huiList(){
   const custom=$("huiCustom").value.split(/[、,，\s]+/).map(s=>s.trim()).filter(Boolean);
   return [...picked,...custom.filter(c=>!picked.includes(c))];
 }
-let groups=[{name:"",years:"",idsText:"",datesText:""}];
+let groups=[{name:"",cat:"資本門",years:"",idsText:"",datesText:""}];
 let activeGroup=0;
-const BUILTIN_NAMES=["電腦主機","筆記型電腦","平板電腦","觸控螢幕","投影機","印表機","伺服器","網路交換器","無線基地台","螢幕"];
-function savedNames(){try{return JSON.parse(localStorage.getItem("haihu-sign-common-propname")||"[]");}catch(e){return[];}}
-function allNames(){return[...new Set([...savedNames(),...BUILTIN_NAMES])];}
+const BUILTIN_NAMES=["電腦主機","筆記型電腦","平板電腦","觸控螢幕","投影機","印表機","伺服器","網路交換器","無線基地台","螢幕"]
+  .map(name=>({name,cat:"資本門",years:""}));
+function savedNames(){try{return JSON.parse(localStorage.getItem("haihu-sign-common-propname")||"[]")
+  .map(x=>typeof x==="string"?{name:x,cat:"資本門",years:""}:x);}catch(e){return[];}}
+function allNames(){const seen=new Set(),out=[];
+  for(const x of[...savedNames(),...BUILTIN_NAMES])if(!seen.has(x.name)){seen.add(x.name);out.push(x);}
+  return out;}
 function renderChips(){
-  $("nameChips").innerHTML=allNames().map(n=>`<button type="button" data-name="${esc(n)}">${esc(n)}</button>`).join("");
+  $("nameChips").innerHTML=allNames().map(x=>`<button type="button" data-name="${esc(x.name)}">${esc(x.name)}${x.cat==="非消耗品"?"（非）":""}</button>`).join("");
   $("nameChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{
-    groups[activeGroup].name=b.dataset.name;renderGroups();render();
+    const x=allNames().find(y=>y.name===b.dataset.name);
+    groups[activeGroup].name=x.name;groups[activeGroup].cat=x.cat||"資本門";
+    if(x.years)groups[activeGroup].years=x.years;
+    renderGroups();render();
   });
 }
 function renderGroups(){
@@ -213,12 +221,17 @@ function renderGroups(){
         <button type="button" class="saveName">★ 存常用</button></div></div>
       <div><label>使用年限</label><input type="text" class="gYears" value="${esc(g.years)}" placeholder="例如：4年"></div>
     </div>
+    <label>類別</label>
+    <div class="preset">
+      <button type="button" class="gCat" data-cat="資本門" style="${g.cat!=="非消耗品"?"background:var(--sea);color:#fff;border-color:var(--sea);font-weight:700":""}">資本門</button>
+      <button type="button" class="gCat" data-cat="非消耗品" style="${g.cat==="非消耗品"?"background:var(--sea);color:#fff;border-color:var(--sea);font-weight:700":""}">非消耗品</button>
+    </div>
     <div class="row">
       <div><label>財產編號（一行一個）</label><textarea class="gIds" rows="5" placeholder="314010103-000777&#10;314010103-000778">${esc(g.idsText)}</textarea></div>
       <div><label>購置日期（一行一個）</label><textarea class="gDates" rows="5" placeholder="110/12/28&#10;110/12/28">${esc(g.datesText)}</textarea></div>
     </div>
     <div class="count"></div>
-  </div>`).join("")+`<datalist id="propNameList">${allNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`;
+  </div>`).join("")+`<datalist id="propNameList">${allNames().map(x=>`<option value="${esc(x.name)}">`).join("")}</datalist>`;
   $("propGroups").querySelectorAll(".group").forEach(card=>{
     const i=+card.dataset.i;
     const bind=(sel,key)=>{const el=card.querySelector(sel);
@@ -226,13 +239,19 @@ function renderGroups(){
       el.addEventListener("input",()=>{activeGroup=i;groups[i][key]=el.value;
         if(key==="idsText"&&tryExcelPaste(i))return;render();});};
     bind(".gName","name");bind(".gYears","years");bind(".gIds","idsText");bind(".gDates","datesText");
+    card.querySelector(".gName").addEventListener("change",e=>{
+      const x=allNames().find(y=>y.name===e.target.value.trim());
+      if(x){groups[i].cat=x.cat||"資本門";if(x.years&&!groups[i].years)groups[i].years=x.years;renderGroups();render();}
+    });
+    card.querySelectorAll(".gCat").forEach(b=>b.onclick=()=>{activeGroup=i;groups[i].cat=b.dataset.cat;renderGroups();render();});
     const del=card.querySelector(".delGroup");
     if(del)del.onclick=()=>{groups.splice(i,1);activeGroup=0;renderGroups();render();};
     card.querySelector(".saveName").onclick=()=>{
       const n=groups[i].name.trim();if(!n)return alert("先填財產名稱再存常用。");
-      const arr=savedNames();if(!arr.includes(n)){arr.unshift(n);
-        localStorage.setItem("haihu-sign-common-propname",JSON.stringify(arr.slice(0,40)));}
-      renderChips();renderGroups();alert("已存為常用財產名稱，以後點上方按鈕或點欄位選取。");
+      const arr=savedNames().filter(x=>x.name!==n);
+      arr.unshift({name:n,cat:groups[i].cat||"資本門",years:groups[i].years.trim()});
+      localStorage.setItem("haihu-sign-common-propname",JSON.stringify(arr.slice(0,40)));
+      renderChips();renderGroups();alert("已存為常用財產名稱（連同類別和年限），以後點上方按鈕就一起帶入。");
     };
   });
   updateCounts();
@@ -244,7 +263,7 @@ function groupParsed(g){
     ids=pairs.map(x=>x[0]).filter(Boolean);
     if(!dates.length)dates=pairs.map(x=>x[1]||"").filter(Boolean);
   }
-  return{name:g.name.trim(),years:g.years.trim(),ids,dates};
+  return{name:g.name.trim(),cat:g.cat==="非消耗品"?"非消耗品":"資本門",years:g.years.trim(),ids,dates};
 }
 function tryExcelPaste(i){
   const rows=lines(groups[i].idsText).filter(x=>x.includes("\t")).map(x=>x.split("\t").map(y=>y.trim()));
@@ -252,8 +271,9 @@ function tryExcelPaste(i){
   // 編號 名稱 日期 [年限]：依名稱+年限分組
   const map=new Map();
   for(const r of rows){
-    const key=(r[1]||"")+"|"+(r[3]||"");
-    if(!map.has(key))map.set(key,{name:r[1]||"",years:r[3]||"",idsText:"",datesText:""});
+    const cat=(r[4]||"").includes("非")?"非消耗品":"資本門";
+    const key=(r[1]||"")+"|"+(r[3]||"")+"|"+cat;
+    if(!map.has(key))map.set(key,{name:r[1]||"",cat,years:r[3]||"",idsText:"",datesText:""});
     const g=map.get(key);
     g.idsText+=(g.idsText?"\n":"")+r[0];
     g.datesText+=(g.datesText?"\n":"")+(r[2]||"");
@@ -288,7 +308,10 @@ function render(){
   }else h+=`<p>說明：<span class="ph">（請貼上說明）</span></p>`;
   if(s.prop){
     h+=`<table class="prop"><tr><th style="width:1.2cm"></th><th style="width:5.2cm">財產編號</th><th style="width:2.8cm">財產名稱</th><th style="width:4.8cm">購置日期</th><th style="width:2.5cm">使用年限</th></tr>`;
-    s.propData.forEach((d,i)=>{
+    const sorted=[...s.propData].sort((a,b)=>(a.cat==="非消耗品")-(b.cat==="非消耗品"));
+    let lastCat=null;
+    sorted.forEach((d,i)=>{
+      if(d.cat!==lastCat){lastCat=d.cat;h+=`<tr><td class="cathead" colspan="5">${esc(d.cat)}</td></tr>`;}
       h+=`<tr><td>${i+1}</td><td>${d.ids.length?d.ids.map(esc).join("<br>"):'<span class="ph">（貼財產編號）</span>'}</td><td>${esc(d.name)||'<span class="ph">（名稱）</span>'}</td><td>${d.dates.length?d.dates.map(esc).join("<br>"):'<span class="ph">（購置日期）</span>'}</td><td>${esc(d.years)||'<span class="ph">（年限）</span>'}</td></tr>`;
     });
     h+=`</table>`;
@@ -297,6 +320,10 @@ function render(){
     if(bad.length){w.style.display="block";w.textContent="⚠ "+bad.join("；")+"，數量對不起來，請檢查是不是少貼或多貼了一行。";}
     else w.style.display="none";
   }
+  if(s.plan.length){
+    h+=`<p>擬辦：${esc(s.plan[0])}</p>`;
+    for(const t of s.plan.slice(1))h+=`<p class="indent">${esc(t)}</p>`;
+  }else h+=`<p>擬辦：<span class="ph">（請填擬辦）</span></p>`;
   h+=`<p class="sign">職\t\t謹簽</p>`;
   if(s.hui.length){
     h+=`<table class="hui"><tr><td style="width:4.5cm">敬會</td><td style="width:6cm"></td></tr>`;
@@ -323,7 +350,7 @@ function loadDraft(){
   if(d){FIELDS.forEach(f=>{if(d[f]!==undefined)$(f).value=d[f];});
     $("propToggle").checked=!!d.prop;
     if(Array.isArray(d.groups)&&d.groups.length)groups=d.groups;
-    else if(d.propIds||d.propName)groups=[{name:d.propName||"",years:d.propYears||"",idsText:d.propIds||"",datesText:d.propDates||""}];
+    else if(d.propIds||d.propName)groups=[{name:d.propName||"",cat:"資本門",years:d.propYears||"",idsText:d.propIds||"",datesText:d.propDates||""}];
     if(Array.isArray(d.hui))document.querySelectorAll(".hui").forEach(c=>c.checked=d.hui.includes(c.value));
   }
   if(!$("date").value)$("date").value=todayStr();
@@ -357,7 +384,7 @@ document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{
   $("propToggle").checked=p.prop;$("propBox").style.display=p.prop?"block":"none";
   render();
 });
-$("addGroup").onclick=()=>{groups.push({name:"",years:"",idsText:"",datesText:""});activeGroup=groups.length-1;renderGroups();render();};
+$("addGroup").onclick=()=>{groups.push({name:"",cat:"資本門",years:"",idsText:"",datesText:""});activeGroup=groups.length-1;renderGroups();render();};
 $("propToggle").onchange=e=>{$("propBox").style.display=e.target.checked?"block":"none";render();};
 FIELDS.forEach(f=>$(f).addEventListener("input",render));
 document.querySelectorAll(".hui").forEach(c=>c.addEventListener("change",render));
@@ -365,7 +392,7 @@ $("printBtn").onclick=()=>window.print();
 $("clearBtn").onclick=()=>{
   if(!confirm("清除目前填的內容重新填？（常用主旨／擬辦不會被刪）"))return;
   ["subject","explain","plan","huiCustom"].forEach(f=>$(f).value="");
-  groups=[{name:"",years:"",idsText:"",datesText:""}];activeGroup=0;renderGroups();
+  groups=[{name:"",cat:"資本門",years:"",idsText:"",datesText:""}];activeGroup=0;renderGroups();
   $("date").value=todayStr();$("propToggle").checked=false;$("propBox").style.display="none";render();
 };
 $("dlDocx").onclick=()=>{
@@ -439,12 +466,17 @@ function buildDocx(s){
       .map((t,i)=>cellXml(paraXml(runXml(t),{after:0,line:22,align:"center"}),widths[i])).join("");
     const multi=arr=>arr.length?arr.map(t=>paraXml(runXml(t),{after:0,line:22,align:"center"})).join("")
       :paraXml(runXml(""),{after:0,line:22,align:"center"});
-    const rows=s.propData.map((d,i)=>"<w:tr>"+[
+    const sorted=[...s.propData].sort((a,b)=>(a.cat==="非消耗品")-(b.cat==="非消耗品"));
+    let lastCat=null,rows="";
+    sorted.forEach((d,i)=>{
+      if(d.cat!==lastCat){lastCat=d.cat;
+        rows+=`<w:tr><w:tc><w:tcPr><w:gridSpan w:val="5"/><w:shd w:val="clear" w:fill="E8F4F8"/><w:vAlign w:val="center"/></w:tcPr>${paraXml(runXml(d.cat),{after:0,line:22})}</w:tc></w:tr>`;}
+      rows+="<w:tr>"+[
       cellXml(paraXml(runXml(String(i+1)),{after:0,line:22,align:"center"}),widths[0]),
       cellXml(multi(d.ids),widths[1]),
       cellXml(paraXml(runXml(d.name),{after:0,line:22,align:"center"}),widths[2]),
       cellXml(multi(d.dates),widths[3]),
-      cellXml(paraXml(runXml(d.years),{after:0,line:22,align:"center"}),widths[4])].join("")+"</w:tr>").join("");
+      cellXml(paraXml(runXml(d.years),{after:0,line:22,align:"center"}),widths[4])].join("")+"</w:tr>";});
     const borders=["top","left","bottom","right","insideH","insideV"]
       .map(e=>`<w:${e} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`).join("");
     body+=`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr>${grid}<w:tr>${head}</w:tr>${rows}</w:tbl>`;
