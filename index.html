@@ -212,10 +212,6 @@ function render(){
     h+=`<p>說明：${esc(s.explain[0])}</p>`;
     for(const t of s.explain.slice(1))h+=`<p class="indent">${esc(t)}</p>`;
   }else h+=`<p>說明：<span class="ph">（請貼上說明）</span></p>`;
-  if(s.plan.length){
-    h+=`<p>擬辦：${esc(s.plan[0])}</p>`;
-    for(const t of s.plan.slice(1))h+=`<p class="indent">${esc(t)}</p>`;
-  }else h+=`<p>擬辦：<span class="ph">（請填擬辦）</span></p>`;
   if(s.prop){
     const d=s.propData;
     h+=`<table class="prop"><tr><th style="width:1.2cm"></th><th style="width:5.2cm">財產編號</th><th style="width:2.8cm">財產名稱</th><th style="width:4.8cm">購置日期</th><th style="width:2.5cm">使用年限</th></tr>`;
@@ -225,6 +221,10 @@ function render(){
       w.style.display="block";w.textContent=`⚠ 財產編號 ${d.ids.length} 筆、購置日期 ${d.dates.length} 筆，數量對不起來，請檢查是不是少貼或多貼了一行。`;
     }else w.style.display="none";
   }
+  if(s.plan.length){
+    h+=`<p>擬辦：${esc(s.plan[0])}</p>`;
+    for(const t of s.plan.slice(1))h+=`<p class="indent">${esc(t)}</p>`;
+  }else h+=`<p>擬辦：<span class="ph">（請填擬辦）</span></p>`;
   h+=`<p class="sign">職\t\t謹簽</p>`;
   if(s.hui.length){
     h+=`<table class="hui"><tr><td style="width:4.5cm">敬會</td><td style="width:6cm"></td></tr>`;
@@ -355,9 +355,6 @@ function buildDocx(s){
   const ex=s.explain.length?s.explain:[""];
   body+=paraXml(runXml("說明："+ex[0]));
   for(const t of ex.slice(1))body+=paraXml(runXml(t),{indentCm:1.48});
-  const pl=s.plan.length?s.plan:[""];
-  body+=paraXml(runXml("擬辦："+pl[0]),{after:s.prop?8:14});
-  for(const t of pl.slice(1))body+=paraXml(runXml(t),{indentCm:1.48});
   if(s.prop){
     const d=s.propData,widths=[1.2,5.2,2.8,4.8,2.5];
     const grid=`<w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${Math.round(w*567)}"/>`).join("")}</w:tblGrid>`;
@@ -375,6 +372,9 @@ function buildDocx(s){
     body+=`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr>${grid}<w:tr>${head}</w:tr><w:tr>${row}</w:tr></w:tbl>`;
     body+=paraXml(runXml("",6),{after:0,line:10});
   }
+  const pl=s.plan.length?s.plan:[""];
+  body+=paraXml(runXml("擬辦："+pl[0]));
+  for(const t of pl.slice(1))body+=paraXml(runXml(t),{indentCm:1.48});
   body+=paraXml(runXml("\t職\t謹簽"),{tabs:[[6.0],[9.2]]});
   if(s.hui.length){
     const noBorders=["top","left","bottom","right","insideH","insideV"]
