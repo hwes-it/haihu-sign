@@ -1,0 +1,16 @@
+{
+  "name": "海湖國小簽呈產生器",
+  "short_name": "簽呈產生器",
+  "description": "貼上主旨、說明、擬辦，自動套用海湖國小簽呈格式，產出 Word 或列印存 PDF。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0e6e8c",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

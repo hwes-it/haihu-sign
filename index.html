@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海湖國小簽呈產生器</title>
+<meta name="description" content="貼上主旨、說明、擬辦，自動套用海湖國小簽呈格式，產出 Word 或列印存 PDF。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#0e6e8c">
+<style>
+:root{--sea:#0e6e8c;--sea-d:#0a546c;--ink:#1f2937;--mut:#6b7280;--line:#dbe4ea;--bg:#eef4f7;--card:#fff;--warn:#b45309;--warnbg:#fef3c7}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--sea),#1293b8);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:24px;letter-spacing:1px}
+header p{margin:6px 0 0;opacity:.92;font-size:14px}
+main{display:grid;grid-template-columns:minmax(360px,520px) 1fr;gap:18px;padding:18px;align-items:start;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;box-shadow:0 1px 4px rgba(15,60,80,.06)}
+.card h2{margin:0 0 12px;font-size:16px;color:var(--sea-d)}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px;font-weight:600}
+label:first-of-type{margin-top:0}
+input[type=text],input[type=date],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:15px;font-family:inherit;background:#fff}
+textarea{resize:vertical;line-height:1.6}
+input:focus,textarea:focus,select:focus{outline:2px solid #7cc4dc;border-color:var(--sea)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;font-size:14px;cursor:pointer;font-family:inherit}
+button:hover{border-color:var(--sea);color:var(--sea-d)}
+button.primary{background:var(--sea);color:#fff;border-color:var(--sea);font-weight:700;padding:11px 18px;font-size:15px}
+button.primary:hover{background:var(--sea-d);color:#fff}
+button.big{padding:11px 18px;font-size:15px;font-weight:700}
+.preset{display:flex;flex-wrap:wrap;gap:8px}
+.preset button{background:#e8f4f8;border-color:#bcdcea}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 10px;margin-top:4px}
+.checks label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--ink);font-weight:400;cursor:pointer}
+.checks input{width:16px;height:16px;accent-color:var(--sea)}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.6;margin-top:8px}
+.warn{display:none;background:var(--warnbg);color:var(--warn);border-radius:9px;padding:9px 12px;font-size:13.5px;margin-top:10px;line-height:1.6}
+.switch{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer;margin:0}
+.switch input{width:19px;height:19px;accent-color:var(--sea)}
+#propBox{display:none;margin-top:6px}
+.common{display:flex;gap:7px;margin-top:7px}
+.common select{flex:1}
+.common button{white-space:nowrap;padding:8px 10px;font-size:13px}
+.sticky{position:sticky;top:18px}
+.preview-wrap{overflow:auto;padding:6px}
+.page{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:12.7mm;box-shadow:0 3px 18px rgba(15,60,80,.18);font-family:"標楷體","DFKai-SB","BiauKai",serif;font-size:14pt;line-height:26pt;color:#000;transform-origin:top left}
+.page .head{display:flex;align-items:baseline}
+.page .qian{font-size:36pt;line-height:42pt}
+.page .date{margin-left:auto;white-space:nowrap}
+.page p{margin:0 0 14pt}
+.page .head{margin-bottom:10pt}
+.page .indent{margin-left:3em}
+.page .sign{margin:0 0 14pt 6cm;white-space:pre}
+.page table{border-collapse:collapse;margin:0 auto 6pt}
+.page table.prop td,.page table.prop th{border:1px solid #000;padding:2pt 6pt;text-align:center;vertical-align:middle;line-height:22pt;font-weight:400}
+.page table.hui{margin:0;border-collapse:collapse}
+.page table.hui td{padding:0;line-height:32pt;vertical-align:middle}
+.page .chen{margin:6pt 0 0;line-height:32pt}
+.ph{color:#9ca3af}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:6px 20px 26px;line-height:1.8}
+@media(max-width:980px){main{grid-template-columns:1fr}.sticky{position:static}.page{zoom:.62}}
+@media(max-width:560px){.page{zoom:.44}.checks{grid-template-columns:repeat(2,1fr)}}
+@media print{
+  body{background:#fff}header,footer,.formcol,.noprint{display:none!important}
+  main{display:block;padding:0}
+  .preview-wrap{overflow:visible;padding:0}
+  .page{box-shadow:none;margin:0;width:auto;min-height:auto;padding:0;zoom:1}
+  @page{size:A4;margin:12.7mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>海湖國小簽呈產生器</h1>
+  <p>貼上主旨、說明、擬辦就好，格式自動套好，產出 Word 或列印存 PDF。內容只存在你這台電腦的瀏覽器，不會上傳。</p>
+</header>
+<main>
+<div class="formcol">
+  <div class="card">
+    <h2>① 選範本（可略過）</h2>
+    <div class="preset">
+      <button type="button" data-preset="blank">一般空白</button>
+      <button type="button" data-preset="property">財產報廢</button>
+      <button type="button" data-preset="activity">辦理活動</button>
+      <button type="button" data-preset="purchase">採購設備</button>
+    </div>
+    <div class="hint">範本會帶入主旨、說明、擬辦的常用寫法，○○處改成你的內容即可。</div>
+  </div>
+
+  <div class="card">
+    <h2>② 貼上內容</h2>
+    <div class="row">
+      <div><label for="unit">簽於（單位）</label><input type="text" id="unit" value="教務處資訊組"></div>
+      <div><label for="date">日期（自動帶今天）</label><input type="date" id="date"></div>
+    </div>
+    <label for="subject">主旨</label>
+    <textarea id="subject" rows="2" placeholder="例如：辦理○○○一案，如說明，簽請 核示。"></textarea>
+    <div class="common">
+      <select id="commonSubject"><option value="">— 常用主旨 —</option></select>
+      <button type="button" id="saveSubject">★ 存為常用</button>
+      <button type="button" id="delSubject">刪除</button>
+    </div>
+    <label for="explain">說明（直接複製貼上，多點就一行一點）</label>
+    <textarea id="explain" rows="7" placeholder="一、……&#10;二、……&#10;三、……"></textarea>
+    <label for="plan">擬辦</label>
+    <textarea id="plan" rows="3" placeholder="例如：如奉 核可後，依法請○○處○○組辦理相關後續工作。"></textarea>
+    <div class="common">
+      <select id="commonPlan"><option value="">— 常用擬辦 —</option></select>
+      <button type="button" id="savePlan">★ 存為常用</button>
+      <button type="button" id="delPlan">刪除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="switch"><input type="checkbox" id="propToggle"> 附財產報廢表格</label>
+    <div id="propBox">
+      <div class="hint">從 Excel 複製整欄貼上即可，一行一筆；也可以把「財產編號＋購置日期」兩欄一起貼到左邊欄位，會自動分開。</div>
+      <div class="row">
+        <div><label for="propIds">財產編號（一行一個）</label><textarea id="propIds" rows="6" placeholder="314010103-000777&#10;314010103-000778"></textarea></div>
+        <div><label for="propDates">購置日期（一行一個）</label><textarea id="propDates" rows="6" placeholder="110/12/28&#10;110/12/28"></textarea></div>
+      </div>
+      <div class="row">
+        <div><label for="propName">財產名稱</label><input type="text" id="propName" placeholder="例如：電腦主機"></div>
+        <div><label for="propYears">使用年限</label><input type="text" id="propYears" placeholder="例如：4年"></div>
+      </div>
+      <div class="warn" id="propWarn"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 敬會與敬陳</h2>
+    <div class="checks" id="huiChecks"></div>
+    <div class="row" style="margin-top:10px">
+      <div><label for="huiCustom">其他敬會（用、分隔）</label><input type="text" id="huiCustom" placeholder="例如：輔導主任"></div>
+      <div><label for="chen">敬陳</label><input type="text" id="chen" value="校長"></div>
+    </div>
+    <div class="hint">敬會排法照你原本的格式：第一位在左欄，其餘在右欄由上往下排。</div>
+  </div>
+
+  <div class="card">
+    <h2>④ 產出</h2>
+    <div class="btns">
+      <button type="button" class="primary" id="dlDocx">⬇ 下載 Word 簽呈</button>
+      <button type="button" class="big" id="printBtn">🖨 列印／存 PDF</button>
+      <button type="button" id="clearBtn">清除重填</button>
+    </div>
+    <div class="hint">Word 檔名會自動用日期加主旨命名。列印時只會印右邊那張簽呈，選「另存為 PDF」就是 PDF 版。草稿會自動存在這台電腦，重新整理不會不見。</div>
+  </div>
+</div>
+
+<div class="sticky">
+  <div class="preview-wrap"><div class="page" id="page"></div></div>
+</div>
+</main>
+<footer>海湖國小資訊組・簽呈產生器<br>格式依海湖現用簽呈：A4、標楷體 14pt</footer>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const HUI_ALL=["事務組長","教務主任","總務主任","主計主任","學務主任","輔導主任","人事主任","教學組長","生教組長","衛生組長","出納組長","文書組長"];
+const PRESETS={
+ blank:{subject:"",explain:"",plan:"",prop:false},
+ property:{subject:"辦理財產報廢一案，如說明，簽請 核示。",
+   explain:"本校以下財產編號之物品已逾使用年限，且效能已不堪使用，擬依法辦理報廢，敬請 核示。",
+   plan:"如奉 核可後，依法請總務處事務組辦理相關後續工作。",prop:true},
+ activity:{subject:"辦理○○○活動一案，如說明，簽請 核示。",
+   explain:"一、活動時間：○年○月○日（星期○）○時至○時。\n二、活動地點：○○○。\n三、參加對象：○○○。\n四、經費來源：○○○。",
+   plan:"如奉 核可後，依計畫辦理相關事宜。",prop:false},
+ purchase:{subject:"採購○○○設備一案，如說明，簽請 核示。",
+   explain:"一、為○○○需要，擬採購○○○，數量○台，預估金額新臺幣○○○元整。\n二、經費來源：○○○。",
+   plan:"如奉 核可後，請總務處事務組辦理採購相關事宜。",prop:false}
+};
+const FIELDS=["unit","date","subject","explain","plan","propIds","propDates","propName","propYears","huiCustom","chen"];
+
+// 敬會勾選
+$("huiChecks").innerHTML=HUI_ALL.map(n=>
+ `<label><input type="checkbox" class="hui" value="${n}" ${["事務組長","教務主任","總務主任","主計主任"].includes(n)?"checked":""}>${n}</label>`).join("");
+
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function rocDate(v){if(!v)return"中華民國　　年　　月　　日";const[y,m,d]=v.split("-").map(Number);return `中華民國${y-1911}年${m}月${d}日`;}
+function lines(v){return String(v||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);}
+function huiList(){
+  const picked=[...document.querySelectorAll(".hui:checked")].map(c=>c.value);
+  // 保持 HUI_ALL 順序中事務組長第一、主任依序的原排法：勾選順序即 DOM 順序，已符合
+  const custom=$("huiCustom").value.split(/[、,，\s]+/).map(s=>s.trim()).filter(Boolean);
+  return [...picked,...custom.filter(c=>!picked.includes(c))];
+}
+function propData(){
+  let ids=lines($("propIds").value),dates=lines($("propDates").value);
+  // 兩欄一起貼：tab 分隔自動拆
+  if(ids.some(s=>s.includes("\t"))){
+    const pairs=ids.map(s=>s.split("\t").map(x=>x.trim()));
+    ids=pairs.map(p=>p[0]).filter(Boolean);
+    if(!dates.length)dates=pairs.map(p=>p[1]||"").filter(Boolean);
+  }
+  return{ids,dates,name:$("propName").value.trim(),years:$("propYears").value.trim()};
+}
+function state(){
+  return{unit:$("unit").value.trim()||"教務處資訊組",date:$("date").value,
+    subject:$("subject").value.trim(),explain:lines($("explain").value),plan:lines($("plan").value),
+    prop:$("propToggle").checked,propData:propData(),hui:huiList(),chen:$("chen").value.trim()||"校長"};
+}
+function render(){
+  const s=state();
+  let h=`<div class="head"><span class="qian">簽</span><span> 於${esc(s.unit)}</span><span class="date">${esc(rocDate(s.date))}</span></div>`;
+  h+=`<p>主旨：${s.subject?esc(s.subject):'<span class="ph">（請填主旨）</span>'}</p>`;
+  if(s.explain.length){
+    h+=`<p>說明：${esc(s.explain[0])}</p>`;
+    for(const t of s.explain.slice(1))h+=`<p class="indent">${esc(t)}</p>`;
+  }else h+=`<p>說明：<span class="ph">（請貼上說明）</span></p>`;
+  if(s.plan.length){
+    h+=`<p>擬辦：${esc(s.plan[0])}</p>`;
+    for(const t of s.plan.slice(1))h+=`<p class="indent">${esc(t)}</p>`;
+  }else h+=`<p>擬辦：<span class="ph">（請填擬辦）</span></p>`;
+  if(s.prop){
+    const d=s.propData;
+    h+=`<table class="prop"><tr><th style="width:1.2cm"></th><th style="width:5.2cm">財產編號</th><th style="width:2.8cm">財產名稱</th><th style="width:4.8cm">購置日期</th><th style="width:2.5cm">使用年限</th></tr>`;
+    h+=`<tr><td>1</td><td>${d.ids.length?d.ids.map(esc).join("<br>"):'<span class="ph">（貼財產編號）</span>'}</td><td>${esc(d.name)||'<span class="ph">（名稱）</span>'}</td><td>${d.dates.length?d.dates.map(esc).join("<br>"):'<span class="ph">（購置日期）</span>'}</td><td>${esc(d.years)||'<span class="ph">（年限）</span>'}</td></tr></table>`;
+    const w=$("propWarn");
+    if(d.ids.length&&d.dates.length&&d.ids.length!==d.dates.length){
+      w.style.display="block";w.textContent=`⚠ 財產編號 ${d.ids.length} 筆、購置日期 ${d.dates.length} 筆，數量對不起來，請檢查是不是少貼或多貼了一行。`;
+    }else w.style.display="none";
+  }
+  h+=`<p class="sign">職\t\t謹簽</p>`;
+  if(s.hui.length){
+    h+=`<table class="hui"><tr><td style="width:4.5cm">敬會</td><td style="width:6cm"></td></tr>`;
+    const right=s.hui.slice(1);
+    const rows=Math.max(1,right.length);
+    for(let i=0;i<rows;i++)
+      h+=`<tr><td>${i===0?esc(s.hui[0]):""}</td><td>${esc(right[i]||"")}</td></tr>`;
+    h+=`</table>`;
+  }
+  h+=`<p class="chen">敬陳 ${esc(s.chen)}</p>`;
+  $("page").innerHTML=h;
+  saveDraft();
+}
+// 草稿
+function saveDraft(){
+  const d={};FIELDS.forEach(f=>d[f]=$(f).value);
+  d.prop=$("propToggle").checked;
+  d.hui=[...document.querySelectorAll(".hui:checked")].map(c=>c.value);
+  try{localStorage.setItem("haihu-sign-draft",JSON.stringify(d));}catch(e){}
+}
+function loadDraft(){
+  let d=null;try{d=JSON.parse(localStorage.getItem("haihu-sign-draft")||"null");}catch(e){}
+  if(d){FIELDS.forEach(f=>{if(d[f]!==undefined)$(f).value=d[f];});
+    $("propToggle").checked=!!d.prop;
+    if(Array.isArray(d.hui))document.querySelectorAll(".hui").forEach(c=>c.checked=d.hui.includes(c.value));
+  }
+  if(!$("date").value)$("date").value=todayStr();
+  $("propBox").style.display=$("propToggle").checked?"block":"none";
+}
+// 常用
+function commonKey(k){return"haihu-sign-common-"+k;}
+function loadCommon(k,sel){
+  let arr=[];try{arr=JSON.parse(localStorage.getItem(commonKey(k))||"[]");}catch(e){}
+  sel.innerHTML=`<option value="">— ${k==="subject"?"常用主旨":"常用擬辦"} —</option>`+
+    arr.map((t,i)=>`<option value="${i}">${esc(t.length>42?t.slice(0,42)+"…":t)}</option>`).join("");
+  return arr;
+}
+function wireCommon(k,taId,selId,saveId,delId){
+  const sel=$(selId);let arr=loadCommon(k,sel);
+  sel.onchange=()=>{if(sel.value!==""){$(taId).value=arr[+sel.value];render();}};
+  $(saveId).onclick=()=>{const t=$(taId).value.trim();if(!t)return alert("先填內容再存常用。");
+    if(!arr.includes(t))arr.unshift(t);arr=arr.slice(0,30);
+    localStorage.setItem(commonKey(k),JSON.stringify(arr));arr=loadCommon(k,sel);alert("已存為常用，下次從下拉選單挑。");};
+  $(delId).onclick=()=>{if(sel.value==="")return alert("先從下拉選單選一筆要刪除的常用。");
+    arr.splice(+sel.value,1);localStorage.setItem(commonKey(k),JSON.stringify(arr));arr=loadCommon(k,sel);};
+}
+wireCommon("subject","subject","commonSubject","saveSubject","delSubject");
+wireCommon("plan","plan","commonPlan","savePlan","delPlan");
+
+// 事件
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>{
+  const p=PRESETS[b.dataset.preset];
+  if(($("subject").value.trim()||$("explain").value.trim())&&p.subject&&!confirm("套用範本會蓋掉目前填的主旨、說明、擬辦，確定嗎？"))return;
+  $("subject").value=p.subject;$("explain").value=p.explain;$("plan").value=p.plan;
+  $("propToggle").checked=p.prop;$("propBox").style.display=p.prop?"block":"none";
+  render();
+});
+$("propToggle").onchange=e=>{$("propBox").style.display=e.target.checked?"block":"none";render();};
+FIELDS.forEach(f=>$(f).addEventListener("input",render));
+document.querySelectorAll(".hui").forEach(c=>c.addEventListener("change",render));
+$("printBtn").onclick=()=>window.print();
+$("clearBtn").onclick=()=>{
+  if(!confirm("清除目前填的內容重新填？（常用主旨／擬辦不會被刪）"))return;
+  ["subject","explain","plan","propIds","propDates","propName","propYears","huiCustom"].forEach(f=>$(f).value="");
+  $("date").value=todayStr();$("propToggle").checked=false;$("propBox").style.display="none";render();
+};
+$("dlDocx").onclick=()=>{
+  const s=state();
+  if(!s.subject||!s.explain.length){
+    if(!confirm("主旨或說明還沒填，確定要先產出嗎？"))return;
+  }
+  const blob=buildDocx(s);
+  const d=s.date?s.date.replace(/-/g,""):todayStr().replace(/-/g,"");
+  const name="簽呈-"+d+"-"+(s.subject.replace(/[\\/:*?"<>|，。、：；\s]/g,"").slice(0,18)||"未命名")+".docx";
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+};
+loadDraft();render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ===== Word (.docx) 產生：自行組 OOXML + ZIP，不靠外部套件 ===== */
+function crc32(bytes){
+  if(!crc32.t){crc32.t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crc32.t[n]=c>>>0;}}
+  let c=0xFFFFFFFF;for(const b of bytes)c=crc32.t[(c^b)&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  const enc=new TextEncoder();let offset=0;const chunks=[],central=[];
+  for(const[name,text]of files){
+    const nb=enc.encode(name),data=enc.encode(text),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);
+    h.setUint16(26,nb.length,true);
+    chunks.push(new Uint8Array(h.buffer),nb,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);
+    c.setUint16(28,nb.length,true);c.setUint32(42,offset,true);
+    central.push(new Uint8Array(c.buffer),nb);
+    offset+=30+nb.length+data.length;
+  }
+  const cdSize=central.reduce((a,c)=>a+c.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+  end.setUint32(12,cdSize,true);end.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,new Uint8Array(end.buffer)],
+    {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+function xesc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function runXml(text,size=14){
+  const inner=String(text).split("\t").map(p=>`<w:t xml:space="preserve">${xesc(p)}</w:t>`).join("<w:tab/>");
+  return `<w:r><w:rPr><w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體" w:cs="標楷體"/><w:sz w:val="${size*2}"/><w:szCs w:val="${size*2}"/></w:rPr>${inner}</w:r>`;
+}
+function paraXml(runs,{after=14,line=26,indentCm=0,tabs=[],align=null}={}){
+  const tabXml=tabs.length?`<w:tabs>${tabs.map(t=>`<w:tab w:val="${t[1]||"left"}" w:pos="${Math.round(t[0]*567)}"/>`).join("")}</w:tabs>`:"";
+  const ind=indentCm?`<w:ind w:left="${Math.round(indentCm*567)}"/>`:"";
+  const jc=align?`<w:jc w:val="${align}"/>`:"";
+  return `<w:p><w:pPr>${tabXml}${ind}${jc}<w:spacing w:before="0" w:after="${after*20}" w:line="${line*20}" w:lineRule="exact"/><w:rPr><w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體"/><w:sz w:val="28"/></w:rPr></w:pPr>${runs}</w:p>`;
+}
+function cellXml(paras,widthCm,{borders=true}={}){
+  return `<w:tc><w:tcPr><w:tcW w:w="${Math.round(widthCm*567)}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${paras}</w:tc>`;
+}
+function buildDocx(s){
+  let body="";
+  body+=paraXml(runXml("簽",36)+runXml(" 於"+s.unit)+runXml("\t")+runXml(rocDate(s.date)),
+    {after:10,line:42,tabs:[[18.46,"right"]]});
+  body+=paraXml(runXml("主旨："+s.subject));
+  const ex=s.explain.length?s.explain:[""];
+  body+=paraXml(runXml("說明："+ex[0]));
+  for(const t of ex.slice(1))body+=paraXml(runXml(t),{indentCm:1.48});
+  const pl=s.plan.length?s.plan:[""];
+  body+=paraXml(runXml("擬辦："+pl[0]),{after:s.prop?8:14});
+  for(const t of pl.slice(1))body+=paraXml(runXml(t),{indentCm:1.48});
+  if(s.prop){
+    const d=s.propData,widths=[1.2,5.2,2.8,4.8,2.5];
+    const grid=`<w:tblGrid>${widths.map(w=>`<w:gridCol w:w="${Math.round(w*567)}"/>`).join("")}</w:tblGrid>`;
+    const head=["","財產編號","財產名稱","購置日期","使用年限"]
+      .map((t,i)=>cellXml(paraXml(runXml(t),{after:0,line:22,align:"center"}),widths[i])).join("");
+    const multi=arr=>arr.length?arr.map(t=>paraXml(runXml(t),{after:0,line:22,align:"center"})).join("")
+      :paraXml(runXml(""),{after:0,line:22,align:"center"});
+    const row=[cellXml(paraXml(runXml("1"),{after:0,line:22,align:"center"}),widths[0]),
+      cellXml(multi(d.ids),widths[1]),
+      cellXml(paraXml(runXml(d.name),{after:0,line:22,align:"center"}),widths[2]),
+      cellXml(multi(d.dates),widths[3]),
+      cellXml(paraXml(runXml(d.years),{after:0,line:22,align:"center"}),widths[4])].join("");
+    const borders=["top","left","bottom","right","insideH","insideV"]
+      .map(e=>`<w:${e} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`).join("");
+    body+=`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr>${grid}<w:tr>${head}</w:tr><w:tr>${row}</w:tr></w:tbl>`;
+    body+=paraXml(runXml("",6),{after:0,line:10});
+  }
+  body+=paraXml(runXml("\t職\t謹簽"),{tabs:[[6.0],[9.2]]});
+  if(s.hui.length){
+    const noBorders=["top","left","bottom","right","insideH","insideV"]
+      .map(e=>`<w:${e} w:val="nil" w:sz="0" w:space="0" w:color="auto"/>`).join("");
+    const cell=(t,w)=>cellXml(paraXml(runXml(t),{after:0,line:32}),w);
+    let rows=`<w:tr>${cell("敬會",4.5)}${cell("",6)}</w:tr>`;
+    const right=s.hui.slice(1),n=Math.max(1,right.length);
+    for(let i=0;i<n;i++)rows+=`<w:tr>${cell(i===0?s.hui[0]:"",4.5)}${cell(right[i]||"",6)}</w:tr>`;
+    body+=`<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>${noBorders}</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="${Math.round(4.5*567)}"/><w:gridCol w:w="${Math.round(6*567)}"/></w:tblGrid>${rows}</w:tbl>`;
+  }
+  body+=paraXml(runXml("敬陳 "+s.chen),{after:0,line:32});
+  const documentXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="851" w:footer="992"/></w:sectPr></w:body></w:document>`;
+  const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="標楷體" w:hAnsi="標楷體" w:eastAsia="標楷體"/><w:sz w:val="28"/><w:lang w:eastAsia="zh-TW"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  const contentTypes=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+  const docRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const core=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>海湖國小簽呈</dc:title><dc:creator>海湖國小資訊組</dc:creator></cp:coreProperties>`;
+  return zipStore([["[Content_Types].xml",contentTypes],["_rels/.rels",rels],
+    ["word/document.xml",documentXml],["word/styles.xml",stylesXml],
+    ["word/_rels/document.xml.rels",docRels],["docProps/core.xml",core]]);
+}
+</script>
+</body>
+</html>
